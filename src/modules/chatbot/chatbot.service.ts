@@ -51,8 +51,10 @@ export async function generateChatbotReply(
     },
   ];
 
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+
   const response = await client.models.generateContent({
-    model: "gemini-2.5-flash",
+    model,
     contents,
     config: {
       systemInstruction: SYSTEM_INSTRUCTION,

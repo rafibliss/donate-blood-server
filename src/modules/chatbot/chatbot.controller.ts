@@ -56,12 +56,17 @@ export async function handleChat(req: Request, res: Response): Promise<void> {
       data: { reply },
     });
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Failed to generate chatbot reply.";
-    const status = message.includes("GEMINI_API_KEY") ? 503 : 500;
+    const rawMessage = err instanceof Error ? err.message : String(err);
+    const isMissingKey = rawMessage.includes("GEMINI_API_KEY");
+    const status = isMissingKey ? 503 : 500;
+    const friendlyMessage = isMissingKey
+      ? "The assistant is temporarily unavailable. Please try again later."
+      : "Sorry, I could not respond right now. Please try again in a moment.";
+
+    console.error("[chatbot] error:", rawMessage);
     res.status(status).json({
       success: false,
-      message,
+      message: friendlyMessage,
     });
   }
 }

@@ -1,7 +1,11 @@
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
+import { auth } from "./config/auth.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
+import userRoutes from "./modules/user/user.routes.js";
+import { signAccessToken, type UserRole } from "./utils/jwt.js";
 
 const app = express();
 
@@ -11,12 +15,42 @@ app.use(
     credentials: true,
   })
 );
+
+// Issue JWT from active BetterAuth session
+app.post("/api/auth/jwt", async (req, res) => {
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+
+    if (!session?.user) {
+      res.status(401).json({ success: false, message: "Unauthorized: no active session" });
+      return;
+    }
+
+    const token = signAccessToken({
+      userId: session.user.id,
+      email: session.user.email,
+      role: ((session.user as { role?: UserRole }).role ?? "donor") as UserRole,
+    });
+
+    res.status(200).json({ success: true, token });
+  } catch {
+    res.status(401).json({ success: false, message: "Unauthorized: failed to issue token" });
+  }
+});
+
+// Mount BetterAuth BEFORE express.json() so it handles its own body parsing
+app.all("/api/auth/{*splat}", toNodeHandler(auth));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
+
+app.use("/api/users", userRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

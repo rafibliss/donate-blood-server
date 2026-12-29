@@ -17,6 +17,9 @@ if (!Number.isInteger(port) || port <= 0) {
 export const env = {
   PORT: port,
   CLIENT_URL: requireEnv("CLIENT_URL"),
+  SERVER_URL: requireEnv("SERVER_URL"),
   MONGODB_URI: requireEnv("MONGODB_URI"),
+  BETTER_AUTH_SECRET: requireEnv("BETTER_AUTH_SECRET"),
+  JWT_SECRET: requireEnv("JWT_SECRET"),
   NODE_ENV: process.env.NODE_ENV ?? "development",
 } as const;

@@ -158,6 +158,10 @@ export async function donateToRequest(id: string, donor: AuthUser) {
     throw createHttpError("Donation request not found", 404);
   }
 
+  if (String(request.requesterId) === donor.id) {
+    throw createHttpError("You cannot donate to your own request", 400);
+  }
+
   if (request.status !== "pending") {
     throw createHttpError("Only pending donation requests can be accepted", 400);
   }

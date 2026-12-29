@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import chatbotRoutes from "./modules/chatbot/chatbot.routes.js";
 import dashboardRoutes from "./modules/dashboard/dashboard.routes.js";
 import donationRequestRoutes from "./modules/donationRequest/donationRequest.routes.js";
+import fundingRoutes from "./modules/funding/funding.routes.js";
 import userRoutes from "./modules/user/user.routes.js";
 import { signAccessToken, type UserRole } from "./utils/jwt.js";
 
@@ -56,6 +57,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/users", userRoutes);
 app.use("/api/donation-requests", donationRequestRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/funding", fundingRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 
 app.use(notFoundHandler);

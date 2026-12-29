@@ -4,6 +4,7 @@ import express from "express";
 import { auth } from "./config/auth.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
+import chatbotRoutes from "./modules/chatbot/chatbot.routes.js";
 import dashboardRoutes from "./modules/dashboard/dashboard.routes.js";
 import donationRequestRoutes from "./modules/donationRequest/donationRequest.routes.js";
 import userRoutes from "./modules/user/user.routes.js";
@@ -55,6 +56,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/users", userRoutes);
 app.use("/api/donation-requests", donationRequestRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -2,6 +2,7 @@ import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 import { auth } from "./config/auth.js";
+import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import chatbotRoutes from "./modules/chatbot/chatbot.routes.js";
@@ -12,6 +13,15 @@ import userRoutes from "./modules/user/user.routes.js";
 import { signAccessToken, type UserRole } from "./utils/jwt.js";
 
 const app = express();
+
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use(
   cors({

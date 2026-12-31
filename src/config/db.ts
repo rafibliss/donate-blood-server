@@ -1,32 +1,57 @@
-import { MongoClient } from "mongodb";
+import type { Db, MongoClient } from "mongodb";
 import mongoose from "mongoose";
 import { env } from "./env.js";
 
-export const mongoClient = new MongoClient(env.MONGODB_URI);
-export const mongoDb = mongoClient.db();
+interface DbCache {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+}
 
-let cachedPromise: Promise<void> | null = null;
-let isConnected = false;
+const globalForDb = globalThis as typeof globalThis & {
+  __bloodDropDbCache?: DbCache;
+};
 
-export async function connectDB(): Promise<void> {
-  if (isConnected && mongoose.connection.readyState === 1) {
-    return;
+const cache: DbCache =
+  globalForDb.__bloodDropDbCache ??
+  (globalForDb.__bloodDropDbCache = { conn: null, promise: null });
+
+export async function connectDB(): Promise<typeof mongoose> {
+  if (cache.conn && mongoose.connection.readyState === 1) {
+    return cache.conn;
   }
 
-  if (!cachedPromise) {
-    cachedPromise = Promise.all([
-      mongoose.connect(env.MONGODB_URI),
-      mongoClient.connect(),
-    ])
-      .then(() => {
-        isConnected = true;
+  // If a previous connection closed or errored, clear stale cache and reconnect.
+  if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
+    cache.conn = null;
+    cache.promise = null;
+  }
+
+  if (!cache.promise) {
+    cache.promise = mongoose
+      .connect(env.MONGODB_URI)
+      .then((m) => {
+        cache.conn = m;
         console.log("MongoDB connected");
+        return m;
       })
       .catch((error) => {
-        cachedPromise = null;
+        cache.conn = null;
+        cache.promise = null;
         throw error;
       });
   }
 
-  await cachedPromise;
+  return cache.promise;
+}
+
+export function getMongoClient(): MongoClient {
+  return mongoose.connection.getClient();
+}
+
+export function getMongoDb(): Db {
+  const db = mongoose.connection.db;
+  if (!db) {
+    throw new Error("MongoDB is not connected yet. Call connectDB() first.");
+  }
+  return db;
 }

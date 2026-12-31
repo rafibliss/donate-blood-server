@@ -1,7 +1,7 @@
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
-import { auth } from "./config/auth.js";
+import { getAuth } from "./config/auth.js";
 import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
@@ -33,6 +33,7 @@ app.use(
 // Issue JWT from active BetterAuth session
 app.post("/api/auth/jwt", async (req, res) => {
   try {
+    const auth = getAuth();
     const session = await auth.api.getSession({
       headers: fromNodeHeaders(req.headers),
     });
@@ -55,7 +56,7 @@ app.post("/api/auth/jwt", async (req, res) => {
 });
 
 // Mount BetterAuth BEFORE express.json() so it handles its own body parsing
-app.all("/api/auth/{*splat}", toNodeHandler(auth));
+app.all("/api/auth/{*splat}", (req, res) => toNodeHandler(getAuth())(req, res));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

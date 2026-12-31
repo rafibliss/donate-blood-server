@@ -1,6 +1,8 @@
-import type { Db, MongoClient } from "mongodb";
 import mongoose from "mongoose";
 import { env } from "./env.js";
+
+type MongoClient = ReturnType<typeof mongoose.connection.getClient>;
+type MongoDb = NonNullable<typeof mongoose.connection.db>;
 
 interface DbCache {
   conn: typeof mongoose | null;
@@ -48,7 +50,7 @@ export function getMongoClient(): MongoClient {
   return mongoose.connection.getClient();
 }
 
-export function getMongoDb(): Db {
+export function getMongoDb(): MongoDb {
   const db = mongoose.connection.db;
   if (!db) {
     throw new Error("MongoDB is not connected yet. Call connectDB() first.");

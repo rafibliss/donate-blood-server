@@ -1,13 +1,16 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import type { Db } from "mongodb";
 import { getMongoClient, getMongoDb } from "./db.js";
 import { env } from "./env.js";
 
-function createAuth(db: Db) {
+type MongoDb = ReturnType<typeof getMongoDb>;
+
+function createAuth(db: MongoDb) {
   return betterAuth({
-    database: mongodbAdapter(db, {
-      client: getMongoClient(),
+    database: mongodbAdapter(db as unknown as Parameters<typeof mongodbAdapter>[0], {
+      client: getMongoClient() as unknown as NonNullable<
+        Parameters<typeof mongodbAdapter>[1]
+      >["client"],
     }),
     baseURL: env.SERVER_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -61,7 +64,7 @@ function createAuth(db: Db) {
 type AuthInstance = ReturnType<typeof createAuth>;
 
 const globalForAuth = globalThis as typeof globalThis & {
-  __bloodDropAuth?: { db: Db; instance: AuthInstance };
+  __bloodDropAuth?: { db: MongoDb; instance: AuthInstance };
 };
 
 export function getAuth(): AuthInstance {
